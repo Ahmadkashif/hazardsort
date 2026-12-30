@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>hazardsort: from a written report to a risk register</title>
+<style>
+:root{--bg:#14171b;--panel:#1f242a;--edge:#39414a;--ink:#eef1f3;--soft:#a5b0ba;--blue:#4c9be8;--sand:#c98a2b;--red:#ff6b5e;--amber:#ffc04d;--green:#6fd08c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Arial,system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:30px 18px 50px}
+h1{font-size:clamp(27px,4.8vw,44px);line-height:1.1;margin:0 0 10px;font-weight:600;max-width:20ch}
+h2{font-size:19px;margin:0 0 4px;font-weight:600}p{margin:0 0 10px;max-width:70ch}.soft{color:var(--soft);font-size:14px}
+section{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:20px;margin-top:18px;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.two>section{margin-top:18px}
+textarea{width:100%;min-height:150px;background:#111418;color:var(--ink);border:1px solid #5a6570;border-radius:4px;padding:11px;font:inherit;font-size:15px}
+button{font:inherit;font-size:14px;background:#2b323a;color:var(--ink);border:1px solid #5a6570;border-radius:4px;padding:8px 11px;margin:0 6px 7px 0;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:#14171b}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.lamp{display:inline-block;border:2px solid currentColor;border-radius:4px;padding:2px 9px;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.high{color:var(--red)}.medium{color:var(--amber)}.low{color:var(--green)}
+.ans{font-size:27px;font-weight:600;line-height:1.2;margin:10px 0 6px}
+.words span{display:inline-block;background:#2f3943;border-radius:3px;padding:1px 7px;margin:0 5px 5px 0;font-size:14px}
+.grid{display:grid;grid-template-columns:74px repeat(5,minmax(0,1fr));gap:5px;margin-top:12px;min-width:680px}
+.cell{min-height:74px;border-radius:4px;padding:6px 7px;font-size:12.5px;line-height:1.3;border:1px solid #39414a;background:#191d22;color:#68737d}
+.cell.on{color:#14171b;font-weight:600;border-color:transparent}.cell.on.high{background:var(--red)}.cell.on.medium{background:var(--amber)}.cell.on.low{background:var(--green)}
+.cell.here{outline:3px solid #fff;outline-offset:1px}.cell div+div{margin-top:4px;padding-top:4px;border-top:1px solid #14171b44}
+.ax{font-size:12.5px;color:var(--soft);display:flex;align-items:center}.ax.b{justify-content:center;text-align:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--edge);vertical-align:top}th{font-weight:500;color:var(--soft)}.n{text-align:right;padding-right:0;padding-left:8px}
+code{font:13px ui-monospace,Menlo,Consolas,monospace;color:#c9d3dc}
+.bar{margin:0 0 13px;font-size:14px}.bar b{float:right}.bar div{height:14px;background:#111418;margin-top:4px}.bar i{display:block;height:14px;border-radius:0 4px 4px 0}
+@media(max-width:780px){.two{grid-template-columns:1fr;gap:0}section{padding:16px 14px}}
+</style></head><body><main>
+<h1>From a written report to a risk register</h1>
+<p id="lead"></p>
+<div class="two">
+<section><h2>Write or pick a report</h2><p class="soft">The examples are made up. The model runs on this page and sends nothing anywhere.</p><div id="picks"></div><textarea id="txt" aria-label="Report text"></textarea></section>
+<section aria-live="polite"><h2>Suggested</h2><div id="out"></div></section></div>
+<section><h2>Where each hazard starts</h2><p class="soft">Severity is the share of past reports with a death or serious injury. Likelihood is how many reports small US airlines had a year, 2010 to 2019. A person can change either. The white outline marks the report above.</p><div class="scroll"><div class="grid" id="grid"></div></div></section>
+<section><h2>The register, a few made-up days in</h2><div class="scroll"><table id="reg"></table></div>
+<h2 style="margin-top:22px">Its log</h2><p class="soft">Lines are only added. Each carries a code worked out from its content and the line before, so a later edit breaks the chain.</p><div class="scroll"><table id="log"></table></div></section>
+<div class="two">
+<section><h2>Tested on real small-airline accidents</h2><p class="soft" id="testt"></p><div id="bars"></div><p class="soft" id="gain"></p></section>
+<section><h2>How often each group was found</h2><p class="soft">Small-airline reports in the test, and the share the first suggestion got right.</p><table id="grp"></table></section></div>
+<p class="soft" style="margin-top:20px">Recorded results, fitted and tested on the US National Transportation Safety Board's aviation accident data as published 2026-12-01. Accident reports are longer and more serious than most reports inside an airline, so expect it to do worse on those. A suggestion is a starting point for a person, not a safety decision. No language model is used.</p>
+</main><script>
+const D=/*DATA*/null,R=D.r,S=R.small,M=D.m,$=i=>document.getElementById(i),pc=(v,d=0)=>(v*100).toFixed(d)+"%";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const lvl=(s,l)=>s*l>=12?"high":s*l>=6?"medium":"low",lamp=(s,l)=>`<span class="lamp ${lvl(s,l)}">${lvl(s,l)} ${s*l}</span>`;
+const ix=new Map(M.terms.map((t,i)=>[t,i]));
+function sort(t){if(t.trim().split(/\s+/).length<8)return null;const w=t.toLowerCase().match(/(?<![a-z0-9-])[a-z]{2,}(?![a-z0-9])/g)||[],s=new Set(w);w.forEach((a,i)=>i&&s.add(w[i-1]+" "+a));
+const f=[...s].filter(x=>ix.has(x)).map(x=>ix.get(x));if(!f.length)return null;const n=Math.hypot(...f.map(i=>M.idf[i])),z=M.start.map((b,k)=>b+f.reduce((a,i)=>a+M.idf[i]/n*M.weights[k][i],0)),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),q=e.reduce((a,b)=>a+b);
+return M.hazards.map((h,k)=>({h,p:e[k]/q,w:f.map(i=>[M.idf[i]*M.weights[k][i],M.terms[i]]).filter(v=>v[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,4).map(v=>v[1])})).sort((a,b)=>b.p-a.p)}
+function grid(here){let s="";for(let v=5;v>0;v--){s+=`<div class="ax">${D.severity[v-1]}</div>`;for(let l=1;l<6;l++){const g=M.hazards.filter(h=>M.record[h].severity===v&&M.record[h].likelihood===l);s+=`<div class="cell ${lvl(v,l)} ${g.length?"on":""} ${g.includes(here)?"here":""}">${g.length?g.map(h=>`<div>${D.names[h]}</div>`).join(""):v*l}</div>`}}
+$("grid").innerHTML=s+'<div class="ax"></div>'+D.likelihood.map(t=>`<div class="ax b">${t}</div>`).join("");const c=document.querySelector(".here"),w=$("grid").parentNode;if(c)w.scrollLeft=c.offsetLeft-w.offsetLeft-(w.clientWidth-c.offsetWidth)/2}
+function show(){const o=sort($("txt").value);if(!o){$("out").innerHTML='<p class="soft">Write at least eight words.</p>';grid();return}
+const a=o[0],r=M.record[a.h];$("out").innerHTML=`<div class="ans">${D.names[a.h]}</div><p>${pc(a.p)} sure. Second guess: ${D.names[o[1].h].toLowerCase()}, ${pc(o[1].p)}.</p><p class="words"><span style="background:none;padding-left:0" class="soft">Because of</span>${a.w.map(w=>`<span>${esc(w)}</span>`).join("")}</p><p>${lamp(r.severity,r.likelihood)}</p><p class="soft">Severity ${r.severity} (${D.severity[r.severity-1].toLowerCase()}): ${pc(r.serious)} of past reports in this group had a death or serious injury.<br>Likelihood ${r.likelihood} (${D.likelihood[r.likelihood-1].toLowerCase()}): ${r.a_year} small-airline reports a year.</p>`;grid(a.h)}
+const press=j=>[...$("picks").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===j));
+["Bouncy landing","Rough engine","Night pushback","Storm cloud"].forEach((n,i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{$("txt").value=D.reports[i];press(i);show()};$("picks").append(b)});
+$("txt").value=D.reports[0];$("txt").oninput=()=>{press(-1);show()};press(0);show();
+$("lead").textContent=`A small charter airline gets safety reports as plain text. This sorts each one into one of ${M.hazards.length} hazard groups, starts it with a rating from the public accident record, and logs what people decide next.`;
+$("reg").innerHTML="<tr><th>Risk</th><th>Hazard</th><th>Report</th><th>Rated by</th><th>Control</th></tr>"+[...D.items].sort((a,b)=>b.risk-a.risk).map(i=>`<tr><td>${lamp(i.severity,i.likelihood)}</td><td>${D.names[i.hazard]}</td><td style="min-width:210px">${esc(i.report.slice(0,88))}...</td><td>${esc(i.rated_by)}</td><td style="min-width:150px">${i.controls.map(c=>`${esc(c.action)}. ${esc(c.owner)}, by ${c.due}`).join("<br>")||"None yet"}</td></tr>`).join("");
+const what={add:e=>`Added, suggested ${D.names[e.data.hazard].toLowerCase()}`,rate:e=>`Likelihood set to ${e.data.likelihood}: ${e.data.why}`,control:e=>`Control: ${e.data.action}`};
+$("log").innerHTML="<tr><th>Line</th><th>Date</th><th>Who</th><th>Item</th><th>What</th><th>Code</th></tr>"+D.log.map(e=>`<tr><td>${e.n}</td><td style="white-space:nowrap">${e.time.slice(0,10)}</td><td>${esc(e.who)}</td><td>${e.item}</td><td style="min-width:200px">${esc(what[e.action](e))}</td><td><code>${e.hash.slice(0,8)}</code></td></tr>`).join("");
+$("testt").textContent=`${S.reports} reports from ${R.through+1} to ${R.last_year}. The model was fitted on ${R.fit.toLocaleString("en")} reports from before that.`;
+$("bars").innerHTML=[["hazardsort, first suggestion",S.ours.right,"#4c9be8"],["hazardsort, first two",S.ours.in_two,"#4c9be8"],["Hand-written word count, first",S.words.right,"#c98a2b"],["Always the most common group",S.common.right,"#7d8791"]].map(([n,v,c])=>`<div class="bar">${n}<b>${pc(v)}</b><div><i style="width:${v*100}%;background:${c}"></i></div></div>`).join("");
+$("gain").textContent=`Gain over the word count: ${((S.ours.right-S.words.right)*100).toFixed(0)} points, 95% interval ${(S.gain_95[0]*100).toFixed(0)} to ${(S.gain_95[1]*100).toFixed(0)}. Given only 60 words from the middle of each report, it is right ${pc(R.short.ours.right)} of the time and the word count ${pc(R.short.words.right)}.`;
+$("grp").innerHTML='<tr><th>Hazard</th><th class="n">Reports</th><th class="n">Found</th></tr>'+Object.entries(R.groups).sort((a,b)=>b[1].reports-a[1].reports).map(([k,g])=>`<tr><td>${D.names[k]}</td><td class="n">${g.reports}</td><td class="n">${g.found===null?"none in test":pc(g.found)}</td></tr>`).join("");
+</script></body></html>
